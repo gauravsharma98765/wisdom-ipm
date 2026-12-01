@@ -7,6 +7,17 @@ This is ENAM's AI engineer assessment. It does three things:
 
 **Start with [`docs/WRITEUP.md`](docs/WRITEUP.md)**, which covers findings, design, assumptions and architecture.
 
+## Try the app (for the investment manager)
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/streamlit run app/app.py          # opens http://localhost:8501
+```
+
+The four tabs are **Decision desk** (any quarter, full reasoning, approve or override), **Backtest lab** (move the assumptions and the backtest re-runs instantly), **Investor insights** and **Architecture & trade-offs**.
+
+You don't need WISDOM's data to try it. On first start the app downloads public prices and financials, about 15 seconds, and runs in *public mode*. With the trade data built by notebook 01, it also shows WISDOM's actual holdings and the broker-research evidence.
+
 ## Repository layout
 ```
 src/
@@ -23,6 +34,8 @@ src/
     research.py          Claude extraction, quote verification, overlay rules
     explain.py           plain-English explanation of each decision, with a number check
     recommend.py         today's recommendation for the current book
+app/
+  app.py                 Streamlit app: decision desk, backtest lab, insights, architecture
 notebooks/
   01_trade_eda_and_scorecard.ipynb          Step 1: EDA, charts, investor scorecard (as of 14 Jan 2026)
   02_portfolio_manager_v1_v2.ipynb          Step 2: backtest, v1 vs v2, exit-multiple sweep

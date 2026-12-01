@@ -296,6 +296,51 @@ I'd use a single private cloud account in an Indian region, running scheduled jo
 
 If ENAM is mainly a Microsoft shop, the same design works on Azure. In both cases, regional availability of the AI models should be confirmed.
 
+### Key design decisions and their trade-offs
+
+| Area | What I chose | Alternative | Why | What it costs |
+|---|---|---|---|---|
+| Decision engine | Transparent rules built from the written principles | Machine learning, or an LLM agent deciding trades | Every decision is explainable and repeatable; 4 stocks is far too little data to train a model | Rigid: conventional valuation limits never let it buy Amber; thresholds are judgment calls |
+| Role of the LLM | Reads research and explains decisions; never calculates or decides | LLM makes or sizes decisions | Keeps hallucination risk away from where mistakes are costly | Less "intelligence" in the decision itself |
+| Research processing | Whole-report extraction with page-cited quotes | RAG (chunk, embed, retrieve) | Reports are 4–9 pages; reading the whole report keeps context and is easy to verify | Doesn't scale to thousands of documents; at scale, add retrieval per principle with the same verification |
+| Hallucination control | Code checks every quote on its page and every number against the decision record | Trust the model, or human review only | Wrong facts can't reach the engine or the PM | Fuzzy quote matching can, rarely, accept a near-miss or reject a valid quote |
+| Data timing | Point-in-time: results usable 60 days after year-end | Use the latest restated data | No look-ahead bias, so the backtest is honest | More plumbing; filing dates approximated by a fixed lag |
+| Decision frequency | Quarterly, after results season | Daily or event-driven | Matches a 1–20 year investor; low turnover | Slower to react to news between results |
+| Valuation | Revenue × 5-year median margin, growth capped by quality | Trailing P/E, or a full DCF | Fairer to scaling businesses; resistant to one-off years | Still conservative for compounders; the exit multiple drives the result |
+| Idle cash | Hold cash when nothing qualifies | Hold the index | Pure expression of "only great businesses" | Cash drag is the main reason the backtest trails the Nifty (planned change) |
+| Reproducibility | Cache LLM outputs by a hash of the input | Call the model live every time | Same input gives the same answer; cheaper; auditable | Cached answers go stale if prompts or models change (the key includes both) |
+| Privacy | Trades and holdings never sent to the LLM | Send full context for richer explanations | Proprietary data stays inside WISDOM's boundary | Explanations can't reference position size or holding age |
+| Cloud | Amazon Bedrock (Claude) + S3, India region, scheduled jobs | Self-hosted open model; always-on servers | Enterprise data terms, private connectivity, low running cost | Vendor dependence; regional model availability to confirm |
+| Front end | Streamlit app on the same Python engine | Custom React front end | Built quickly on the tested engine; nothing re-implemented | Single-user and less polished; production needs login and a proper approvals backend |
+
+---
+
+## Part 4: The interactive app (for the investment manager)
+
+The portfolio manager comes with a web app (`app/app.py`, built with Streamlit) so an investment manager can use it directly rather than through code. It has four tabs:
+
+1. **Decision desk.**
+   - Pick any quarter from 2018 to today and see the engine's suggestion for each stock: action, target weight, quality, expected return and reason.
+   - Run it on **WISDOM's actual holdings on that date**, and see **what WISDOM really did in the following three months**, to compare engine and investor side by side.
+   - Open any stock for the full reasoning: quality points by principle, avoid-list checks, the 25% test step by step (including the exit multiple needed to clear it), verified research quotes, and the AI's plain-English explanation.
+   - **Approve or override** each suggestion with a reason. Overrides require a reason, and the decision log downloads as a CSV.
+2. **Backtest lab.** Every assumption is a slider:
+   - the return hurdle;
+   - the exit multiple for top-quality businesses;
+   - the quality bars;
+   - the position cap;
+   - the minimum hold;
+   - the falling-knife filter;
+   - the valuation method.
+
+   The 2018–2026 backtest re-runs in under a second against the Nifty 50 and the default settings. *Try raising the top-tier exit P/E from 28× to 35×: the engine starts buying Amber.*
+3. **Investor insights.** The Step 1 findings and scorecard.
+4. **Architecture & trade-offs.** The system diagram and the table above.
+
+**Run it locally:** `streamlit run app/app.py` from the repo root. With the trade data present, it shows WISDOM's holdings and the research layer.
+
+**Public mode:** without the trade data (for example on a fresh machine or a cloud deployment), the app downloads public prices and financials on first start, about 15 seconds. The engine, backtest and sliders then work fully. Holdings, the comparison with WISDOM's own trades and the broker-research evidence are hidden, because the trade data is proprietary and the broker reports are not for redistribution.
+
 ---
 
 ## Next steps

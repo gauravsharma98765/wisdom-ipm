@@ -141,13 +141,16 @@ def template(record: dict) -> dict:
     }
 
 
-def explain(decision, research_item, cache_dir: Path, model: str = R.MODEL) -> dict:
+def explain(decision, research_item, cache_dir: Path, model: str = R.MODEL, allow_call: bool = True) -> dict | None:
+    """allow_call=False returns None instead of calling Claude when no cached explanation exists."""
     record = decision_record(decision, research_item)
     body = json.dumps(record, indent=1, ensure_ascii=False)
     key = hashlib.sha256(f"{PROMPT_VERSION}|{model}|{body}".encode()).hexdigest()[:16]
     cache = cache_dir / f"explain_{decision.ticker}_{key}.json"
     if cache.exists():
         exp = json.loads(cache.read_text())
+    elif not allow_call:
+        return None
     else:
         exp = R.call_claude(f"Decision record:\n{body}", model=model, system=SYSTEM, schema=SCHEMA)
         cache_dir.mkdir(parents=True, exist_ok=True)

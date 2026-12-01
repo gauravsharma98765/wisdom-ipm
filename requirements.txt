@@ -12,3 +12,5 @@ lxml
 jupyter
 nbconvert
 ipykernel
+streamlit
+altair
