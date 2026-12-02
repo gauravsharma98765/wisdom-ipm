@@ -40,8 +40,7 @@ BASE_EXIT_PE = config.T.exit_pe
 
 # ------------------------------------------------------------------ style
 st.markdown("""<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-html, body, [class*="css"], .stMarkdown, button, input, textarea {font-family: 'Inter', -apple-system, Helvetica, sans-serif !important;}
+html, body, [class*="css"], .stMarkdown, button, input, textarea {font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif !important;}
 .block-container {padding-top: 1.4rem; padding-bottom: 3rem; max-width: 1320px;}
 h1, h2, h3 {letter-spacing: -0.015em;}
 .hero {background: linear-gradient(120deg, #0f223d 0%, #1f3a5f 55%, #2f5a8f 100%); color:#fff; border-radius:18px; padding:30px 34px; margin-bottom:20px;}
@@ -325,7 +324,8 @@ def record(date, stock, suggested, final, decision, reason, source):
 
 
 def nav_chart(series: dict, colors: list, height=320):
-    long = pd.concat([v.rename("value").to_frame().assign(series=k) for k, v in series.items()]).reset_index(names="date")
+    # weekly points: visually identical at this scale, ~5x less data to send and draw
+    long = pd.concat([v.resample("W-FRI").last().dropna().rename("value").to_frame().assign(series=k) for k, v in series.items()]).reset_index(names="date")
     return alt.Chart(long).mark_line(strokeWidth=2.2).encode(
         x=alt.X("date:T", title=None), y=alt.Y("value:Q", scale=alt.Scale(type="log"), title="Value of ₹100 invested (log scale)"),
         color=alt.Color("series:N", scale=alt.Scale(domain=list(series), range=colors), legend=alt.Legend(orient="top", title=None, labelFontSize=12)),
@@ -471,7 +471,7 @@ def page_stock():
 
     # price history with engine decisions and WISDOM trades
     _, _, grid = run_rules_bt(*adv_settings(k))
-    p = PX[t]["Close"].loc["2017-01-01":].rename("price").to_frame().reset_index(names="date")
+    p = PX[t]["Close"].loc["2017-01-01":].resample("W-FRI").last().dropna().rename("price").to_frame().reset_index(names="date")
     ev = grid[(grid.ticker == t) & grid.action.isin(["BUY", "ADD", "TRIM", "EXIT"])].copy()
     ev["price"] = [float(PX[t]["Close"].loc[:x].iloc[-1]) for x in ev.date]
     ev["kind"] = ev.action.map(lambda a: "System buys" if a in ("BUY", "ADD") else "System sells")
