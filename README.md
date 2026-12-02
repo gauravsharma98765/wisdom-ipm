@@ -18,6 +18,16 @@ The six tabs are **Start here** (guided experiments), **Compare advisors** (five
 
 You don't need WISDOM's data to try it. On first start the app downloads public prices and financials, about 15 seconds, and runs in *public mode*. With the trade data built by notebook 01, it also shows WISDOM's actual holdings and the broker-research evidence.
 
+## Deploy (Railway)
+
+The repo ships a `Dockerfile` and `railway.json`. The image contains **no WISDOM data**: on first start, the app downloads public prices and financials and runs in public mode.
+
+1. Go to [railway.com](https://railway.com) → **New Project** → **Deploy from GitHub repo** → choose this repository.
+2. Railway detects the `Dockerfile` automatically. No variables are needed; Railway sets `PORT`.
+3. Open **Settings → Networking → Generate Domain** to get a public URL.
+
+The first page load takes about 30 seconds while the data downloads; after that, pages load instantly. The same image runs anywhere Docker does, for example Render, Fly.io or Google Cloud Run.
+
 ## Repository layout
 ```
 src/

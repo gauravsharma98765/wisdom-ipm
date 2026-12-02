@@ -1,0 +1,11 @@
+# keep proprietary data, secrets and local tooling out of the image
+data/
+.env
+.venv/
+venv/
+notebooks/
+scripts/
+**/__pycache__/
+*.xlsx
+*.parquet
+.git/
