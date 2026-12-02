@@ -43,7 +43,8 @@ def with_thresholds(**kw):
         config.T, engine.T, scoring.T, globals()["T"] = old
 
 
-def run(data: Path, start="2018-06-30", end=None, overlay=None, valuation="v1"):
+def run(data: Path, start="2018-06-30", end=None, overlay=None, valuation="v1", idle="cash"):
+    """idle='cash': uninvested money earns T.cash_yield; idle='index': it is held in the Nifty 50 (no extra cost)."""
     px = {t: pd.read_csv(data / f"px_{t}.csv", index_col=0, parse_dates=True) for t in TICKERS + ["NIFTY50"]}
     A = {t: F.annual(data / "fundamentals", t) for t in TICKERS}
     P = {t: F.promoter(data / "fundamentals", t) for t in TICKERS}
@@ -55,8 +56,13 @@ def run(data: Path, start="2018-06-30", end=None, overlay=None, valuation="v1"):
     nav, decisions, trades = [], [], []
     ddates = decision_dates(start, end)
     pending = None
+    nifty = px["NIFTY50"]["Close"].reindex(cal).ffill()
     for i, day in enumerate(cal):
-        cash *= (1 + T.cash_yield) ** (1 / 365)               # accrue (calendar-day approx.)
+        if i:
+            if idle == "index":                                   # idle money tracks the Nifty 50
+                cash *= nifty.iloc[i] / nifty.iloc[i - 1]
+            else:                                                 # idle money earns cash_yield per CALENDAR year
+                cash *= (1 + T.cash_yield) ** ((day - cal[i - 1]).days / 365)
         # execute yesterday's decision at today's close
         if pending is not None:
             val = cash + sum(shares[t] * close.at[day, t] for t in TICKERS if close.at[day, t] == close.at[day, t])

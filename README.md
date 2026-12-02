@@ -14,7 +14,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/streamlit run app/app.py          # opens http://localhost:8501
 ```
 
-The four tabs are **Decision desk** (any quarter, full reasoning, approve or override), **Backtest lab** (move the assumptions and the backtest re-runs instantly), **Investor insights** and **Architecture & trade-offs**.
+The six tabs are **Start here** (guided experiments), **Compare advisors** (five decision architectures: see their records and today's advice, then choose whose advice to follow for each stock), **Decision desk** (any quarter, full reasoning, your own view, approve or override), **Backtest lab** (every rule is a slider), **Investor insights** and **Architecture & trade-offs**.
 
 You don't need WISDOM's data to try it. On first start the app downloads public prices and financials, about 15 seconds, and runs in *public mode*. With the trade data built by notebook 01, it also shows WISDOM's actual holdings and the broker-research evidence.
 
@@ -33,6 +33,7 @@ src/
     backtest.py          quarterly walk-forward backtest; with_thresholds() for sensitivity runs
     research.py          Claude extraction, quote verification, overlay rules
     explain.py           plain-English explanation of each decision, with a number check
+    advisors.py          alternative advisors (Compounder, Index-Anchored, Momentum) for comparison
     recommend.py         today's recommendation for the current book
 app/
   app.py                 Streamlit app: decision desk, backtest lab, insights, architecture

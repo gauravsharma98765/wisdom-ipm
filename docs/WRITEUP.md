@@ -175,8 +175,8 @@ I tested two ways of valuing growth:
 
 | | Annual return | Worst fall |
 |---|---|---|
-| Method A | 6.9% | −28% |
-| Method B (used going forward) | 7.5% | −28% |
+| Method A | 8.5% | −28% |
+| Method B (used going forward) | 8.9% | −28% |
 | Nifty 50 | 10.9% | −38% |
 | Holding all four stocks equally | 15.6% | −57% |
 
@@ -189,8 +189,8 @@ I tested two ways of valuing growth:
 
 **How much that one limit matters.** I re-ran the test across a range of limits and report all of them, not just the best:
 - above about 35× the system starts buying Amber;
-- annual returns range from 7.5% to 15.9%;
-- the pattern is uneven: 9.5% at 35×, 7.5% at 40×, 10.3% at 50×.
+- annual returns range from 8.8% to 16.8%;
+- the pattern is uneven: 10.8% at 35×, 8.8% at 40×, 11.4% at 50×.
 
 With four stocks there is no single "right" number. The test shows that the logic works and how sensitive it is; it is not a claim of skill. *[→ Figure 11](figures/11_exit_multiple_sweep.png)*
 
@@ -315,31 +315,60 @@ If ENAM is mainly a Microsoft shop, the same design works on Azure. In both case
 
 ---
 
-## Part 4: The interactive app (for the investment manager)
+## Part 4: The interactive app: choose, question, decide
 
-The portfolio manager comes with a web app (`app/app.py`, built with Streamlit) so an investment manager can use it directly rather than through code. It has four tabs:
+The portfolio manager comes with a web app (`app/app.py`, Streamlit) so an investment manager can use it directly. It has six tabs.
 
-1. **Decision desk.**
-   - Pick any quarter from 2018 to today and see the engine's suggestion for each stock: action, target weight, quality, expected return and reason.
-   - Run it on **WISDOM's actual holdings on that date**, and see **what WISDOM really did in the following three months**, to compare engine and investor side by side.
-   - Open any stock for the full reasoning: quality points by principle, avoid-list checks, the 25% test step by step (including the exit multiple needed to clear it), verified research quotes, and the AI's plain-English explanation.
-   - **Approve or override** each suggestion with a reason. Overrides require a reason, and the decision log downloads as a CSV.
-2. **Backtest lab.** Every assumption is a slider:
-   - the return hurdle;
-   - the exit multiple for top-quality businesses;
-   - the quality bars;
-   - the position cap;
-   - the minimum hold;
-   - the falling-knife filter;
-   - the valuation method.
+**1. Start here:** what the app does, five guided experiments (about 10 minutes), and where to give input.
 
-   The 2018–2026 backtest re-runs in under a second against the Nifty 50 and the default settings. *Try raising the top-tier exit P/E from 28× to 35×: the engine starts buying Amber.*
-3. **Investor insights.** The Step 1 findings and scorecard.
-4. **Architecture & trade-offs.** The system diagram and the table above.
+**2. Compare advisors: five decision architectures, side by side.** All five use the same data and simulation rules.
 
-**Run it locally:** `streamlit run app/app.py` from the repo root. With the trade data present, it shows WISDOM's holdings and the research layer.
+| Advisor | How it decides | Return / yr | Worst fall | Trades |
+|---|---|---|---|---|
+| Principles Purist | WISDOM's rules, conventional exit multiples (max 28×), idle money in cash | 8.9% | −28% | 14 |
+| Quality Compounder | Same rules, premium multiples for top quality (45×), holds 2+ years | 9.2% | −36% | 21 |
+| Index-Anchored | Same stock decisions, idle money in the Nifty | 11.3% | −49% | 16 |
+| Momentum Quant | Ignores the principles: holds stocks whose 6-month trend beats the Nifty | 15.0% | −38% | 71 |
+| Custom | Every rule set by the user in the sidebar | — | — | — |
+| *Nifty 50* | | *10.9%* | *−38%* | |
 
-**Public mode:** without the trade data (for example on a fresh machine or a cloud deployment), the app downloads public prices and financials on first start, about 15 seconds. The engine, backtest and sliders then work fully. Holdings, the comparison with WISDOM's own trades and the broker-research evidence are hidden, because the trade data is proprietary and the broker reports are not for redistribution.
+How to read the table:
+- **Momentum Quant** has the best record over this period. But it's 4 stocks over 8 years, it trades about five times as often (short-term capital-gains tax, ignored here for all advisors, would cut into it), and it gives no view on whether a business is worth owning.
+- **Index-Anchored** confirms that cash drag explains most of the gap to the index, at the cost of deeper falls.
+
+The tab shows today's advice from every advisor for each stock. The PM then **builds a plan by choosing which advisor to follow for each stock**, adds notes, and adopts it.
+
+**3. Decision desk:**
+- Any quarter since 2018; the advice can be for WISDOM's actual holdings, an empty portfolio, or weights the PM types in. With WISDOM's holdings, the desk shows **what WISDOM actually did in the next three months**.
+- Each stock opens to the full reasoning: quality by principle, avoid-list checks, the 25% test step by step, verified research quotes and the AI's plain-English explanation.
+- **Your view:** the PM enters their own growth, margin and exit multiple, and the expected return is recalculated with the same formula. For example, Amber at 25% growth, 3% margin and 60× gives +20% a year, still short of the 25% hurdle.
+- **Approve or override** each suggestion; overrides need a reason.
+
+**4. Backtest lab:** every rule is a slider, and the 2018–2026 backtest re-runs in under a second against the default rules, the Nifty and equal-weight buy-and-hold.
+
+**5. Investor insights:** the Step 1 findings and scorecard.
+
+**6. Architecture & trade-offs:** the system diagram, the design trade-offs above, and four system architectures WISDOM could choose from:
+
+| Architecture | Best for | Main weakness |
+|---|---|---|
+| **A. Rules engine + verified AI (built)** | Regulated, high-conviction investors who must explain every decision | Rigid; only as good as its thresholds |
+| B. RAG + LLM analyst | Faster reading and first drafts across a large research corpus | Harder to verify; answers vary run to run |
+| C. Quant / factor model | Broad universes, many stocks and years | Ignores business judgment; turnover and tax |
+| D. Multi-step AI agents | Automating the workflow once A is trusted | Most failure modes; needs strict limits and evaluation |
+
+My recommendation: start with A, add B-style retrieval as the research corpus grows, and use C only as a challenger, never as the decision-maker for a concentrated book.
+
+**Where the PM gives input:**
+- the portfolio (actual, empty or typed in);
+- custom rules (the sidebar);
+- which advisor to follow for each stock;
+- their own view on each stock;
+- approve or override.
+
+Everything lands in a downloadable **decision log**.
+
+**Run it:** `streamlit run app/app.py`. Without WISDOM's data it downloads public prices and financials on first start and runs in public mode: advisors, engine, backtests and sliders all work. Holdings and broker quotes are hidden, because the trade data is proprietary and the broker reports are not for redistribution.
 
 ---
 
@@ -347,7 +376,7 @@ The portfolio manager comes with a web app (`app/app.py`, built with Streamlit) 
 
 Two improvements to the portfolio manager itself. Both are justified by the principles' own wording, and I would fix them in advance and test them once:
 
-- **Own the market when nothing qualifies.** Today, idle money sits in cash. If no stock passes the tests, holding the index instead fits "we only buy great businesses" without paying for the cash drag. This is likely the biggest reason the system trailed the index.
+- **Own the market when nothing qualifies.** Today, idle money sits in cash. If no stock passes the tests, holding the index instead fits "we only buy great businesses" without paying for the cash drag. *Tested once, as stated: 11.3% a year (slightly ahead of the Nifty's 10.9%), but with a deeper worst fall (−49% against −38%), because the index and the stocks fell together in 2020. It is one of the advisors in the app.*
 - **Separate borrowing to grow from borrowing to survive.** The "needs outside money" rule currently treats a company borrowing to build capacity (Amber) the same as one borrowing to stay afloat. A fairer rule would allow debt-funded growth while the new investment earns a good return, which is what Principle 3 ("businesses that can reinvest at attractive rates") asks for.
 
 More broadly:

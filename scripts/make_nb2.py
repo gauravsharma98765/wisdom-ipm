@@ -21,7 +21,7 @@ md("""
 | Growth underwritten | mean(EPS CAGR, revenue CAGR), cap 30% | mean(3y, 5y revenue CAGR), cap by quality tier (25/18/10%) |
 | Why | simple | a lagging EPS base makes any scaling business look expensive |
 
-**Assumptions:** quarterly decisions (Mar/Jun/Sep/Dec month-end) · execution at next day's close · 25 bps cost per side · idle cash earns 6% · no dividends or tax · start with 100.
+**Assumptions:** quarterly decisions (Mar/Jun/Sep/Dec month-end) · execution at next day's close · 25 bps cost per side · idle cash earns 6% a year (accrued per calendar day) · no dividends or tax · start with 100.
 
 > ⚠️ 4 stocks over 8 years is a **sanity check on logic, not evidence of skill**. Thresholds were set from the written principles *before* any backtest; changes made after seeing results are listed in section 4.
 """)
@@ -153,10 +153,10 @@ plt.tight_layout(); plt.savefig(DATA / "ipm_sweep.png", bbox_inches="tight"); pl
 md("""
 ## 5. What this tells us (edit after re-running)
 
-1. **v2 is only marginally better than v1** (≈+0.6 pp/yr, fewer trades) and both trail Nifty 50. The improvement is within noise.
+1. **v2 is only marginally better than v1** (≈+0.4 pp/yr, fewer trades) and both trail Nifty 50. The improvement is within noise.
 2. **The PM spends most of its time in cash.** Few stock-quarters pass quality + the 25% hurdle + the avoid list together. That is a property of the principles *as quantified*, not a bug.
 3. **With conventional exit multiples (≤28×) the PM never buys Amber**, the portfolio's best trade. With top-tier multiples ≥35× it buys Amber (first buy 2018–2020 depending on the multiple).
-4. **The return is not monotonic in the multiple** (e.g. 9.5% at 35×, 7.5% at 40×, 10.3% at 50×): small rule changes flip individual entries and exits. Several settings beat Nifty 50 (1.25x schedule 11.8%, top tier 60x 12.9%, 2x schedule 15.9%, close to equal-weight buy&hold at 15.6%), but they sit beside settings that do not (1.5x schedule 9.1%). With 4 stocks there is no stable optimum, so I would not publish any single multiple as "right" or claim the PM beats the index.
+4. **The return is not monotonic in the multiple** (e.g. 10.8% at 35×, 8.8% at 40×, 11.4% at 50×): small rule changes flip individual entries and exits. Several settings beat Nifty 50 (1.25x schedule 13.1%, top tier 60x 14.0%, 2x schedule 16.8%, above equal-weight buy&hold at 15.6%), but they sit beside settings that do not (1.5x schedule 9.9%). With 4 stocks there is no stable optimum, so I would not publish any single multiple as "right" or claim the PM beats the index.
 5. **Zee is still bought in 2019** (quality 85, debt-free, 27% ROCE). The governance collapse was not in any number. This is the case for a research/governance overlay that can *veto* a buy (built next, but it cannot be backtested because the reports are all dated May 2026).
 6. **Recommendation to WISDOM:** the principles page needs an explicit premium-multiple rule for structural growth (Principle 4 says “willing to pay” but gives no number). Until that is decided, the quant layer should *flag* high-quality-but-expensive names for human judgement instead of auto-rejecting them.
 
