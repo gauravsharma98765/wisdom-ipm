@@ -367,6 +367,7 @@ and shows exactly why. Code makes every number and decision, AI reads the resear
             card(f"<h4>{icon} {h}</h4><div class='sub'>{b}</div>")
             st.page_link(PAGES[key], label=f"Open {h.lower()}", icon="➡️")
 
+    st.markdown(f"<div class='small'>📖 New to the app? Read the <a href='{GUIDE_URL}' target='_blank'>user guide</a>, or see <b>Strategies explained</b> in the menu.</div>", unsafe_allow_html=True)
     with st.expander("🎯 New here? A 10-minute guided tour", expanded=False):
         tour = [("Would the rules have bought Amber?", "Open <b>Design your own advisor</b> and click the <i>Pay up for quality</i> scenario. The advisor now buys Amber and the return changes. WISDOM's principles never say how much premium to pay, and this one setting decides the outcome."),
                 ("Pick between advisors.", "In <b>Compare advisors</b>, Momentum has the best record but trades 5× more and ignores the business. Choose an advisor for each stock and adopt your plan."),
@@ -401,6 +402,7 @@ def page_advisors():
     st.markdown("<div class='callout'><b>How to read this.</b> Momentum has the best record here, but it is 4 stocks over 8 years, it trades about 5× more "
                 "(capital-gains tax, ignored for all advisors, would eat into it) and it has no view on whether a business is worth owning. "
                 "Index-Anchored edges past the Nifty but falls further in crashes. Results lean heavily on one stock, Amber.</div>", unsafe_allow_html=True)
+    st.page_link(PAGES["strategies"], label="How each strategy works, in detail", icon="📘")
     with st.expander("How each advisor decides, and who it suits"):
         for k in ADV_ORDER[:-1]:
             a = AD.ADVISORS[k]
@@ -784,6 +786,93 @@ def page_how():
             st.markdown("Code: `src/ipm/` (scoring, engine, backtest, advisors, research, explain) · notebooks 01–03 · app: `app/app.py`.")
 
 
+GUIDE_URL = "https://github.com/gauravsharma98765/wisdom-ipm/blob/main/docs/USER_GUIDE.md"
+
+STRATEGY = {
+    "purist": dict(
+        icon="📏", idea="Apply WISDOM's written principles exactly as written, with conventional valuation limits.",
+        steps=["Score each business 0–100 on six principles (growth, return on capital, steadiness, cash, debt, founder ownership).",
+               "Rule out anything on WISDOM's “what we avoid” list: turnarounds, heavy debt, dependence on outside money, founders owning under 10%.",
+               "Buy only if quality ≥ 55 **and** the stock can plausibly return **25%+ a year** over 3 years, valuing it at no more than **28×** earnings for the best businesses (22× / 16× / 10× for lower quality).",
+               "Guardrails: max 40% in one stock, hold at least a year, never trim a top-quality (≥70) business just for price, wait after a sharp fall, build positions gradually.",
+               "Money not invested stays in **cash** (6% a year)."],
+        buys="High quality and clearly undervalued.", sells="A red flag appears, quality falls below 40, or expected return drops under 8% for a business below 70 quality.",
+        good="Every position is fully justified by the principles; low turnover; smallest losses in crashes.",
+        watch="Strict valuation limits mean it never owns expensive compounders like Amber, and idle cash drags returns.",
+        best="An investor who wants every decision traceable to the written principles."),
+    "compounder": dict(
+        icon="💎", idea="The same principles, read generously: pay up for great businesses and give them time.",
+        steps=["Same quality score, red-flag checks and 25% return target as the Purist.",
+               "Allows **premium valuations**: up to **45×** earnings for top-quality businesses (30× / 18× / 10× for lower quality).",
+               "Holds every position at least **2 years**, and never trims a business with quality ≥ 65 just because it looks expensive.",
+               "Money not invested stays in cash."],
+        buys="Good businesses even at a premium price.", sells="Only on red flags or falling quality, and only after 2 years.",
+        good="Can own structural compounders (it buys Amber); closer to how WISDOM actually made its money.",
+        watch="Paying more means deeper falls when sentiment turns; results depend on which multiple you allow.",
+        best="Principle 4 taken seriously: 'willing to pay for durable, structural growth'."),
+    "anchored": dict(
+        icon="⚓", idea="Make exactly the Purist's stock decisions, but keep unused money in the Nifty 50 instead of cash.",
+        steps=["Identical stock picks, sizes and sells to the Purist.",
+               "Whatever isn't in a qualifying stock tracks the **Nifty 50**: 'if nothing is great, own the market'."],
+        buys="Same as the Purist.", sells="Same as the Purist.",
+        good="Removes cash drag; slightly beats the Nifty over this period.",
+        watch="Falls further in crashes, because both the index and the stocks drop together (e.g. 2020).",
+        best="A WISDOM that wants market exposure while it waits for great opportunities."),
+    "momentum": dict(
+        icon="📈", idea="A deliberately different architecture: ignore the principles and follow price trends.",
+        steps=["Every quarter, look at each stock's **6-month return**.",
+               "Hold the stocks whose 6-month return is **positive and beats the Nifty's**; split money equally between them (max 40% each).",
+               "Everything else goes to cash. No financials, no research, no valuation."],
+        buys="Stocks that have been rising faster than the market.", sells="Stocks whose trend has faded.",
+        good="Best record over this period, and fully systematic.",
+        watch="Trades about 5× more (tax and costs would bite), has no view on whether a business is worth owning, and results lean on a few big trends in 4 stocks.",
+        best="A challenger or screening signal, not a decision-maker for a concentrated, long-term book."),
+}
+
+
+def page_strategies():
+    st.title("📘 Strategies explained")
+    st.markdown("<div class='plain'>The app offers several <b>advisors</b>: different ways of turning the same data into buy / hold / sell advice. "
+                "They all use the same stocks, the same prices and financials, and the same simulation (quarterly decisions, trades at the next day's price, "
+                "0.25% cost per trade, tax ignored). Only the <b>decision logic</b> differs.</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='small' style='margin-top:6px'>📖 Full user guide: <a href='{GUIDE_URL}' target='_blank'>docs/USER_GUIDE.md</a></div>", unsafe_allow_html=True)
+    with st.spinner("Loading results…"):
+        res = {k: advisor_bt(k) for k in ["purist", "compounder", "anchored", "momentum"]}
+    nifty, _ = benchmarks(res["purist"][0].index)
+    sn = B.stats(nifty)
+    st.write("")
+    for k in ["purist", "compounder", "anchored", "momentum"]:
+        a, x = AD.ADVISORS[k], STRATEGY[k]
+        s = B.stats(res[k][0])
+        with st.container(border=True):
+            h1, h2 = st.columns([3, 2])
+            with h1:
+                st.markdown(f"### {x['icon']} {a['name']}")
+                st.markdown(f"<div class='plain'><i>{x['idea']}</i></div>", unsafe_allow_html=True)
+            with h2:
+                m = st.columns(3)
+                m[0].metric("Return / yr", f"{s['CAGR']:.1%}", f"{(s['CAGR'] - sn['CAGR']) * 100:+.1f} vs Nifty")
+                m[1].metric("Worst fall", f"{s['maxDD']:.0%}")
+                m[2].metric("Trades", f"{len(res[k][1])}")
+            l, r = st.columns([3, 2])
+            with l:
+                st.markdown("**How it decides**")
+                st.markdown("\n".join(f"{i}. {t}" for i, t in enumerate(x["steps"], 1)))
+            with r:
+                st.markdown(f"**Buys:** {x['buys']}  \n**Sells:** {x['sells']}")
+                st.markdown(f"✅ **Strength:** {x['good']}  \n⚠️ **Watch out:** {x['watch']}  \n🎯 **Best for:** {x['best']}")
+    with st.container(border=True):
+        st.markdown("### 🛠️ Your custom advisor")
+        st.markdown("Built on **Design your own advisor**: start from a one-click scenario and change any rule (return target, valuation limits, "
+                    "quality bars, position size, holding period, falling-knife filter, cash or Nifty for spare money). It then appears in "
+                    "*Compare advisors* and *Analyse a stock* like the others.")
+        st.page_link(PAGES["lab"], label="Design your own advisor", icon="🧪")
+    st.markdown(f"<div class='callout'><b>Which should I trust?</b> None blindly. Four stocks over eight years can't prove skill: one stock (Amber) "
+                f"drives most differences. Use the advisors to see <i>how much each assumption matters</i>, then choose per stock on "
+                f"<b>Compare advisors</b> and record your reasoning. The Nifty 50 returned {sn['CAGR']:.1%} a year over the same period.</div>",
+                unsafe_allow_html=True)
+
+
 def page_log():
     st.title("📒 Decision log")
     log = st.session_state.log
@@ -809,7 +898,8 @@ PAGES = {
     "lab": st.Page(page_lab, title="Design your own advisor", icon="🧪", url_path="lab", default=START == "lab"),
     "insights": st.Page(page_insights, title="Investor insights", icon="📊", url_path="insights", default=START == "insights"),
     "how": st.Page(page_how, title="How it works", icon="🏗️", url_path="how", default=START == "how"),
+    "strategies": st.Page(page_strategies, title="Strategies explained", icon="📘", url_path="strategies", default=START == "strategies"),
     "log": st.Page(page_log, title="Decision log", icon="📒", url_path="log", default=START == "log"),
 }
 st.navigation({"": [PAGES["home"]], "Decide": [PAGES["advisors"], PAGES["stock"], PAGES["lab"], PAGES["log"]],
-               "Understand": [PAGES["insights"], PAGES["how"]]}).run()
+               "Understand": [PAGES["strategies"], PAGES["insights"], PAGES["how"]]}).run()

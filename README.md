@@ -5,7 +5,11 @@ This is ENAM's AI engineer assessment. It does three things:
 - builds a rules-first portfolio manager based on WISDOM's investment principles;
 - adds an LLM research layer whose every claim is checked against the source report.
 
-**Start with [`docs/WRITEUP.md`](docs/WRITEUP.md)**, which covers findings, design, assumptions and architecture.
+| | |
+|---|---|
+| 🌐 **Live app** | https://wisdom-ipm.streamlit.app/ (no login; if it's asleep, click *"Yes, get this app back up"* and allow about 30 s) |
+| 📖 **How to use it and what the strategies are** | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) |
+| 📝 **Findings, design and architecture** | [`docs/WRITEUP.md`](docs/WRITEUP.md) |
 
 ## Try the app (for the investment manager)
 
